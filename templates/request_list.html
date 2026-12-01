@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+
+{% block title %}Snack requests{% endblock %}
+
+{% block section %}
+<div class="row-between">
+  <header class="page-head">
+    <h1>Snack requests</h1>
+    <p>Missing something from home? Ask a classmate who's flying back to bring it.</p>
+  </header>
+
+  <a href="/requests/new" class="btn btn-primary">+ Request a snack</a>
+</div>
+
+{% set filters = [(None, 'All'), ('open', 'Looking for help'), ('accepted', 'Helper found'), ('received', 'Received')] %}
+{% if session.get('id') %}{% set filters = filters + [('mine', 'My requests')] %}{% endif %}
+
+<div class="row-between">
+  <nav class="chips" aria-label="Filter requests">
+    {% for value, label in filters %}
+    <a href="/requests{{ '?show=' ~ value if value else '' }}"
+       class="chip {% if show == value %}chip-on{% endif %}"
+       {% if show == value %}aria-current="page"{% endif %}>{{ label }}</a>
+    {% endfor %}
+  </nav>
+  <span class="count">{{ total }} request{{ '' if total == 1 else 's' }}</span>
+</div>
+
+<div class="product-grid">
+  {% for r in requests %}
+  <a href="/requests/{{ r.id }}" class="card product-card request-card country-{{ r.country | lower }}">
+    <div class="photo">
+      {% if r.image_url %}
+        <img src="{{ r.image_url }}" alt="{{ r.item }}" loading="lazy">
+      {% else %}
+        <span class="photo-empty">No reference photo</span>
+      {% endif %}
+
+      {% if r.status == 'accepted' %}
+        <span class="st rq-accepted">Helper found</span>
+      {% elif r.status == 'received' %}
+        <span class="st rq-received">Received</span>
+      {% else %}
+        <span class="st rq-open">Looking for help</span>
+      {% endif %}
+    </div>
+
+    <div class="product-info">
+      <span class="country-pill">{{ r.country }}</span>
+      <span class="product-name">{{ r.item }}</span>
+      <span class="product-price">Budget ₩{{ "{:,}".format(r.budget) }}</span>
+      <span class="request-meta">
+        by {{ r.requester }}
+        {% if r.needed_by %}· needed by {{ r.needed_by }}{% endif %}
+      </span>
+      {% if r.overdue %}<span class="request-overdue">Past the needed-by date</span>{% endif %}
+    </div>
+  </a>
+  {% else %}
+  <div class="empty">
+    {% if show == 'mine' %}
+      <h2>You haven't asked for anything yet</h2>
+      <p>Craving a snack or something you can only buy back home? Post a request.</p>
+    {% elif show %}
+      <h2>Nothing here right now</h2>
+      <p>Check the other tabs, or post a request of your own.</p>
+    {% else %}
+      <h2>No requests yet</h2>
+      <p>Be the first to ask for a taste of home.</p>
+    {% endif %}
+    <a href="/requests/new" class="btn btn-primary">Request a snack</a>
+  </div>
+  {% endfor %}
+</div>
+
+{% set q = '&show=' ~ show if show else '' %}
+{% if total_pages > 1 %}
+<nav class="pagination" aria-label="Pagination">
+  <a href="/requests?page={{ page - 1 }}{{ q }}" class="pg {% if page <= 1 %}pg-off{% endif %}">‹</a>
+  {% for n in range(1, total_pages + 1) %}
+  <a href="/requests?page={{ n }}{{ q }}" class="pg {% if n == page %}pg-on{% endif %}">{{ n }}</a>
+  {% endfor %}
+  <a href="/requests?page={{ page + 1 }}{{ q }}" class="pg {% if page >= total_pages %}pg-off{% endif %}">›</a>
+</nav>
+{% endif %}
+{% endblock %}
