@@ -1,15 +1,15 @@
 {% extends "base.html" %}
 
-{% block title %}Snack requests{% endblock %}
+{% block title %}Requests{% endblock %}
 
 {% block section %}
 <div class="row-between">
   <header class="page-head">
-    <h1>Snack requests</h1>
-    <p>Missing something from home? Ask a classmate who's flying back to bring it.</p>
+    <h1>Requests</h1>
+    <p>Request anything! Snacks, makeup, drinks, souvenirs... Ask a classmate who's flying back to bring it.</p>
   </header>
 
-  <a href="/requests/new" class="btn btn-primary">+ Request a snack</a>
+  <a href="/requests/new" class="btn btn-primary">+ Make a request</a></a>
 </div>
 
 {% set filters = [(None, 'All'), ('open', 'Looking for help'), ('accepted', 'Helper found'), ('received', 'Received')] %}
@@ -60,15 +60,15 @@
   <div class="empty">
     {% if show == 'mine' %}
       <h2>You haven't asked for anything yet</h2>
-      <p>Craving a snack or something you can only buy back home? Post a request.</p>
+      <p>Need something you can only buy back home? Post a request.</p>
     {% elif show %}
       <h2>Nothing here right now</h2>
       <p>Check the other tabs, or post a request of your own.</p>
     {% else %}
       <h2>No requests yet</h2>
-      <p>Be the first to ask for a taste of home.</p>
+      <p>Be the first to ask for something from home.</p>
     {% endif %}
-    <a href="/requests/new" class="btn btn-primary">Request a snack</a>
+    <a href="/requests/new" class="btn btn-primary">Make a request</a>
   </div>
   {% endfor %}
 </div>

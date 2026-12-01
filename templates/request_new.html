@@ -1,13 +1,13 @@
 {% extends "base.html" %}
 
-{% block title %}Request a snack{% endblock %}
+{% block title %}Make a request{% endblock %}
 
 {% block page_class %}page-narrow{% endblock %}
 
 {% block section %}
 <header class="page-head">
-  <h1>Request a snack</h1>
-  <p>Tell classmates what to bring back. When someone offers to help, you'll both see each other's email.</p>
+  <h1>Make a request</h1>
+  <p>Request anything! It doesn't have to be a snack. Tell classmates what to bring back, and when someone offers to help, you'll both see each other's email.</p>
 </header>
 
 <form action="/requests/new" method="post" enctype="multipart/form-data" class="form-card request-form">
@@ -21,7 +21,7 @@
     <div class="field">
       <label for="item">What do you need? <span class="req">*</span></label>
       <input type="text" id="item" name="item" maxlength="100"
-             placeholder="e.g. Milo 3-in-1, 18 sachets" required>
+             placeholder="e.g. Sephora lip tint, Mongolian milk tea, Milo" required>
     </div>
 
     <div class="field">
@@ -57,7 +57,7 @@
   <div class="field">
     <label for="description">Details <span class="req">*</span></label>
     <textarea id="description" name="description" maxlength="1000" required
-              placeholder="Flavour, size, how many, anything the helper should know"></textarea>
+              placeholder="Brand, shade, size, flavour, how many, anything the helper should know"></textarea>
   </div>
 
   <div class="field">
