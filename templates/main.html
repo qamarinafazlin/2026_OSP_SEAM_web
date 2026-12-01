@@ -30,42 +30,24 @@
 
 <div class="row-between">
 <nav class="chips" aria-label="Filter products by country">
+  {% for c in ['All', 'Malaysia', 'Mongolia', 'Myanmar'] %}
+  {% set selected = (c == 'All' and not country) or c == country %}
   <button
     type="button"
-    class="chip chip-on"
-    data-country="All"
-    aria-pressed="true"
-  >All</button>
-
-  <button
-    type="button"
-    class="chip"
-    data-country="Malaysia"
-    aria-pressed="false"
-  >Malaysia</button>
-
-  <button
-    type="button"
-    class="chip"
-    data-country="Mongolia"
-    aria-pressed="false"
-  >Mongolia</button>
-
-  <button
-    type="button"
-    class="chip"
-    data-country="Myanmar"
-    aria-pressed="false"
-  >Myanmar</button>
+    class="chip {% if selected %}chip-on{% endif %}"
+    data-country="{{ c }}"
+    aria-pressed="{{ 'true' if selected else 'false' }}"
+  >{{ c }}</button>
+  {% endfor %}
 </nav>
-  <span class="count">{{ products|length }} snack{{ '' if products|length == 1 else 's' }} · page {{ page or 1 }} of {{ total_pages or 1 }}</span>
+  <span class="count">{{ total }} snack{{ '' if total == 1 else 's' }} · page {{ page or 1 }} of {{ total_pages or 1 }}</span>
 </div>
 
 <section aria-label="Available snacks">
   <div class="product-grid">
     {% for product in products %}
       <a
-        href="/view_detail/{{ product.id }}"
+        href="/view_detail/{{ product.id | urlencode }}"
         class="card product-card country-{{ product.country | lower }}"
         data-product-country="{{ product.country }}"
       >
@@ -99,58 +81,28 @@
       </a>
     {% else %}
       <div class="empty">
+        {% if country %}
+        <h2>No snacks from {{ country }} yet</h2>
+        <p>Know one worth sharing? List it for your classmates.</p>
+        {% else %}
         <h2>No snacks listed yet</h2>
         <p>Be the first to share a taste of home.</p>
+        {% endif %}
       </div>
     {% endfor %}
   </div>
 
+  {% set q = '&country=' ~ (country | urlencode) if country else '' %}
   {% if total_pages and total_pages > 1 %}
 <nav class="pagination" aria-label="Pagination">
-  <a href="/?page={{ page - 1 }}" class="pg {% if page <= 1 %}pg-off{% endif %}">‹</a>
+  <a href="/?page={{ page - 1 }}{{ q }}" class="pg {% if page <= 1 %}pg-off{% endif %}">‹</a>
   {% for n in range(1, total_pages + 1) %}
-  <a href="/?page={{ n }}" class="pg {% if n == page %}pg-on{% endif %}">{{ n }}</a>
+  <a href="/?page={{ n }}{{ q }}" class="pg {% if n == page %}pg-on{% endif %}">{{ n }}</a>
   {% endfor %}
-  <a href="/?page={{ page + 1 }}" class="pg {% if page >= total_pages %}pg-off{% endif %}">›</a>
+  <a href="/?page={{ page + 1 }}{{ q }}" class="pg {% if page >= total_pages %}pg-off{% endif %}">›</a>
 </nav>
 {% endif %}
 
   <p id="filter-message" class="muted" role="status"></p>
 </section>
-{% endblock %}
-
-{% block scripts %}
-<script>
-  const countryButtons = document.querySelectorAll(".chips button");
-  const productCards = document.querySelectorAll("[data-product-country]");
-  const filterMessage = document.getElementById("filter-message");
-
-  countryButtons.forEach(function (button) {
-    button.addEventListener("click", function () {
-      const country = button.getAttribute("data-country");
-      let visibleCount = 0;
-
-      countryButtons.forEach(function (otherButton) {
-        const selected = otherButton === button;
-        otherButton.className = selected ? "chip chip-on" : "chip";
-        otherButton.setAttribute("aria-pressed", String(selected));
-      });
-
-      productCards.forEach(function (card) {
-        const matches =
-          country === "All" ||
-          card.getAttribute("data-product-country") === country;
-
-        card.style.display = matches ? "" : "none";
-
-        if (matches) {
-          visibleCount++;
-        }
-      });
-
-      filterMessage.textContent =
-          visibleCount === 0 ? "No snacks available in this selection." : "";
-    });
-  });
-</script>
 {% endblock %}

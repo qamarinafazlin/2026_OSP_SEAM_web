@@ -9,7 +9,7 @@
 
     <header class="page-head">
         <h1>Reviews</h1>
-        <p>{{ total_reviews }} reviews from the Ewha community</p>
+        <p>{{ total_reviews }} review{{ '' if total_reviews == 1 else 's' }} from the Ewha community</p>
     </header>
 
     <a href="/reg_review" class="btn btn-primary">
@@ -63,6 +63,11 @@
 
     </a>
 
+    {% else %}
+    <div class="empty">
+        <p>No reviews yet. Tried a snack? Tell everyone how it was.</p>
+        <a href="/reg_review" class="btn btn-primary">Write a review</a>
+    </div>
     {% endfor %}
 
 </div>

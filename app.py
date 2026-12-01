@@ -1,70 +1,124 @@
-from flask import Flask, render_template, request, abort, session, redirect
+import hashlib
+import os
+import uuid
+
+from flask import (Flask, render_template, request, abort, session,
+                   redirect, flash, jsonify, url_for)
+
+from database import DBhandler
 
 app = Flask(__name__)
-app.config["SECRET_KEY"] = "local-development-only"
+app.config["SECRET_KEY"] = "helloosp"
+app.config["MAX_CONTENT_LENGTH"] = 5 * 1024 * 1024   # uploads up to 5 MB
+
+DB = DBhandler()
+
+IMAGE_FOLDER = os.path.join("static", "images")
+os.makedirs(IMAGE_FOLDER, exist_ok=True)
+
+ALLOWED_IMAGES = {"jpg", "jpeg", "png", "webp"}
+COUNTRIES = ["Malaysia", "Mongolia", "Myanmar"]
+STATUSES = ["On sale", "Reserved", "Sold out"]
+PRODUCTS_PER_PAGE = 8
+REVIEWS_PER_PAGE = 4
+
+
+BAD_NAME_CHARS = set(".$#[]/")
+
+# Review card colour per country (same colours as the review list design)
+COUNTRY_COLORS = {"Malaysia": "#E9C949", "Myanmar": "#E56869", "Mongolia": "#4D98E7"}
 
 
 # =====================================================================
-# TEMPORARY SAMPLE DATA (for previewing the frontend)
-# The backend will replace these two lists with data from Firebase.
+# HELPERS
 # =====================================================================
 
-PRODUCTS = [
-    {"id": 1, "name": "Mamee Monster Noodle Snack", "country": "Malaysia", "status": "On sale",
-     "price": 2500, "seller": "ewha_amira", "pickup": "ECC B4, near the main entrance",
-     "listed_date": "2026-10-03", "image_url": "", "extra_images": [],
-     "description": "The crunchy noodle snack every Malaysian kid grew up with. "
-                    "Eat it straight from the pack or sprinkle the seasoning on top."},
-    {"id": 2, "name": "Super Ring", "country": "Malaysia", "status": "On sale",
-     "price": 3000, "seller": "ewha_amira", "pickup": "Student Union, 1F",
-     "listed_date": "2026-10-05", "image_url": "", "extra_images": [],
-     "description": "Cheesy ring-shaped corn snack. Very addictive."},
-    {"id": 3, "name": "Tamarind Flakes", "country": "Myanmar", "status": "Reserved",
-     "price": 2000, "seller": "thiri_k", "pickup": "Engineering Building A",
-     "listed_date": "2026-10-07", "image_url": "", "extra_images": [],
-     "description": "Sweet and sour tamarind discs, a classic from Myanmar."},
-    {"id": 4, "name": "Aarul (dried curd)", "country": "Mongolia", "status": "On sale",
-     "price": 5000, "seller": "bolor_m", "pickup": "Library entrance",
-     "listed_date": "2026-10-08", "image_url": "", "extra_images": [],
-     "description": "Traditional dried curd. Firm, tangy, and good for long study nights."},
-    {"id": 5, "name": "Mongolian Chocolate", "country": "Mongolia", "status": "Sold out",
-     "price": 4000, "seller": "bolor_m", "pickup": "Library entrance",
-     "listed_date": "2026-10-09", "image_url": "", "extra_images": [],
-     "description": "Sweet chocolate from Ulaanbaatar. Goes well with tea."},
-]
-
-REVIEWS = [
-    {"id": 1, "title": "Tastes exactly like childhood", "product_name": "Mamee Monster Noodle Snack",
-     "price": "2,500", "rating": 5, "reviewer_id": "hana_kim", "date": "2026-10-04", "image": "", "color": "#E9C949",
-     "content": "My Malaysian friend used to bring these back after every break, so I was very happy to find them here.\n"
-                "Crunchy, salty and the seasoning packet is the best part!!\n"
-                "Picked it up at ECC. Bought three and am already regretting not buying ten."},
-    {"id": 2, "title": "Sour, chewy, addictive", "product_name": "Tamarind Flakes",
-     "price": "2,000", "rating": 3, "reviewer_id": "sarakim", "date": "2026-10-09", "image": "", "color": "#E56869",
-     "content": "Sweet-sour little discs. Great for late-night study sessions in the library."},
-    {"id": 3, "title": "Harder than I expected", "product_name": "Aarul (dried curd)",
-     "price": "5,000", "rating": 3, "reviewer_id": "minseoJ", "date": "2026-10-03", "image": "", "color": "#4D98E7",
-     "content": "Very firm and tangy. The seller told me to let it soften slowly -- good tip."},
-    {"id": 4, "title": "Great with ramyeon", "product_name": "Mamee Monster Noodle Snack",
-     "price": "2,500", "rating": 4, "reviewer_id": "soyeon22", "date": "2026-10-02", "image": "", "color": "#E9C949",
-     "content": "Crushed it over cup noodles. Would recommend to anyone who likes snacks with crunch."},
-    {"id": 5, "title": "So delicious!", "product_name": "Super Ring",
-     "price": "3,000", "rating": 5, "reviewer_id": "student01", "date": "2026-10-11", "image": "", "color": "#E9C949",
-     "content": "Cheesy and crunchy. I really enjoyed it!"},
-    {"id": 6, "title": "Perfect sweet snack", "product_name": "Mongolian Chocolate",
-     "price": "4,000", "rating": 4, "reviewer_id": "student02", "date": "2026-10-12", "image": "", "color": "#E56869",
-     "content": "Sweet and delicious with tea."},
-    {"id": 7, "title": "Interesting flavor", "product_name": "Traditional Snack",
-     "price": "3,500", "rating": 4, "reviewer_id": "student03", "date": "2026-10-13", "image": "", "color": "#4D98E7",
-     "content": "A unique taste. I would try it again."},
-    {"id": 8, "title": "My new favorite", "product_name": "Crispy Noodles",
-     "price": "3,500", "rating": 5, "reviewer_id": "student04", "date": "2026-10-14", "image": "", "color": "#E9C949",
-     "content": "Very crunchy and flavorful!"},
-]
+def hash_password(pw):
+    """Slide 57: store passwords as a sha256 hash, never as plain text."""
+    return hashlib.sha256(pw.encode("utf-8")).hexdigest()
 
 
-def find_product_by_name(name):
-    return next((p for p in PRODUCTS if p["name"] == name), None)
+def save_image(field_name):
+    """Save an uploaded image to static/images. Returns the filename, or ''."""
+    file = request.files.get(field_name)
+    if not file or file.filename == "":
+        return ""
+    ext = file.filename.rsplit(".", 1)[-1].lower() if "." in file.filename else ""
+    if ext not in ALLOWED_IMAGES:
+        return None   # wrong file type
+    filename = f"{uuid.uuid4().hex}.{ext}"   # unique name, so photos never overwrite each other
+    file.save(os.path.join(IMAGE_FOLDER, filename))
+    return filename
+
+
+def image_url(img_path):
+    return url_for("static", filename=f"images/{img_path}") if img_path else ""
+
+
+def paginate(rows, per_page):
+    """Cut a list into one page. Returns (rows_on_page, page, total_pages)."""
+    page = request.args.get("page", 1, type=int)
+    total_pages = max(1, (len(rows) + per_page - 1) // per_page)
+    page = max(1, min(page, total_pages))
+    start = (page - 1) * per_page
+    return rows[start:start + per_page], page, total_pages
+
+
+def find_product_name(name):
+    """Match a typed product name to a real product, ignoring upper/lower case."""
+    if not name:
+        return None
+    wanted = name.strip().lower()
+    for real_name in DB.get_items():
+        if real_name.lower() == wanted:
+            return real_name
+    return None
+
+
+def to_product(name, item):
+    """Turn Firebase data into the shape the templates use."""
+    return {
+        "id": name,
+        "name": name,
+        "price": int(item.get("price", 0) or 0),
+        "country": item.get("country", ""),
+        "status": item.get("status", "On sale"),
+        "seller": item.get("seller", ""),
+        "pickup": item.get("pickup", ""),
+        "description": item.get("description", ""),
+        "listed_date": item.get("listed_date", ""),
+        "image_url": image_url(item.get("img_path")),
+        "extra_images": [],
+    }
+
+
+def to_review(key, r, items=None):
+    """Turn Firebase data into the shape the review templates use."""
+    items = items if items is not None else DB.get_items()
+    product_name = r.get("product_name", "")
+    real_name = next((n for n in items if n.lower() == product_name.strip().lower()), None)
+    product = items.get(real_name) if real_name else None
+    return {
+        "id": key,
+        "title": r.get("title", ""),
+        "product_name": product_name,
+        "rating": int(r.get("rating", 0) or 0),
+        "content": r.get("content", ""),
+        "reviewer_id": r.get("reviewer_id", ""),
+        "date": r.get("date", ""),
+        "image": image_url(r.get("img_path")),
+        "product_id": real_name,
+        "price": "{:,}".format(int(product.get("price", 0))) if product else "—",
+        "color": COUNTRY_COLORS.get(product.get("country")) if product else None,
+    }
+
+
+def must_be_logged_in(message):
+    """Returns a redirect to the login page if nobody is logged in, else None."""
+    if not session.get("id"):
+        flash(message)
+        return redirect("/login")
+    return None
 
 
 # =====================================================================
@@ -73,37 +127,82 @@ def find_product_by_name(name):
 
 @app.route("/")
 def main():
-    page = request.args.get("page", 1, type=int)
-    per_page = 8
-    total_pages = max(1, (len(PRODUCTS) + per_page - 1) // per_page)
-    page = max(1, min(page, total_pages))
+    country = request.args.get("country")
+    if country not in COUNTRIES:
+        country = None
 
-    start = (page - 1) * per_page
-    return render_template(
-        "main.html",
-        products=PRODUCTS[start:start + per_page],
-        page=page,
-        total_pages=total_pages
-    )
+    products = [to_product(name, item) for name, item in DB.get_items().items()]
+    if country:
+        products = [p for p in products if p["country"] == country]
+
+    page_products, page, total_pages = paginate(products, PRODUCTS_PER_PAGE)
+    return render_template("main.html", products=page_products, total=len(products),
+                           page=page, total_pages=total_pages, country=country)
 
 
-@app.route("/view_detail/<int:product_id>")
-def view_detail(product_id):
-    product = next((p for p in PRODUCTS if p["id"] == product_id), None)
-    if product is None:
+@app.route("/view_detail/<path:name>")
+def view_detail(name):
+    item = DB.get_item_byname(name)
+    if not item:
         abort(404)
 
-    reviews = [r for r in REVIEWS if r["product_name"] == product["name"]]
+    product = to_product(name, item)
+    product["seller_email"] = DB.get_user_email(product["seller"])
+
+    items = DB.get_items()
+    reviews = [to_review(key, r, items) for key, r in DB.get_reviews_by_product(name).items()]
     if reviews:
-        avg = sum(r["rating"] for r in reviews) / len(reviews)
-        product = dict(product, rating=round(avg, 1))
+        product["rating"] = round(sum(r["rating"] for r in reviews) / len(reviews), 1)
 
     return render_template("product_detail.html", product=product, reviews=reviews)
 
 
-@app.route("/reg_items")
+@app.route("/reg_items", methods=["GET", "POST"])
 def register_product():
-    return render_template("register_product.html")
+    if request.method == "GET":
+        return render_template("register_product.html")
+
+    # ----- POST: save the new product -----
+    not_logged_in = must_be_logged_in("Log in first to sell a snack.")
+    if not_logged_in:
+        return not_logged_in
+
+    form = request.form
+    name = form.get("name", "").strip()
+
+    if not name or any(c in BAD_NAME_CHARS for c in name):
+        flash("Product names can't be empty or contain . $ # [ ] /")
+        return redirect("/reg_items")
+    if find_product_name(name):
+        flash(f"A snack called \"{name}\" is already listed. Try a different name.")
+        return redirect("/reg_items")
+    if form.get("country") not in COUNTRIES or form.get("status") not in STATUSES:
+        flash("Choose a country and status from the list.")
+        return redirect("/reg_items")
+    try:
+        price = int(form.get("price", ""))
+        if price < 1:
+            raise ValueError
+    except ValueError:
+        flash("Price must be a whole number above 0.")
+        return redirect("/reg_items")
+
+    img_path = save_image("image")
+    if img_path is None:
+        flash("The picture must be a JPG, PNG or WebP image.")
+        return redirect("/reg_items")
+
+    data = {
+        "seller": session["id"],          # always the logged-in user
+        "price": price,
+        "country": form["country"],
+        "pickup": form.get("pickup", "").strip(),
+        "status": form["status"],
+        "description": form.get("description", "").strip(),
+    }
+    DB.insert_item(name, data, img_path)
+    flash(f"{name} is now listed!")
+    return redirect(url_for("view_detail", name=name))
 
 
 # =====================================================================
@@ -112,64 +211,127 @@ def register_product():
 
 @app.route("/review")
 def review_list():
-    page = request.args.get("page", 1, type=int)
-    per_page = 4
-    total_pages = max(1, (len(REVIEWS) + per_page - 1) // per_page)
-    page = max(1, min(page, total_pages))
-
-    start = (page - 1) * per_page
-    return render_template(
-        "review_list.html",
-        reviews=REVIEWS[start:start + per_page],
-        total_reviews=len(REVIEWS),
-        page=page,
-        total_pages=total_pages
-    )
+    items = DB.get_items()
+    reviews = [to_review(key, r, items) for key, r in DB.get_reviews().items()]
+    page_reviews, page, total_pages = paginate(reviews, REVIEWS_PER_PAGE)
+    return render_template("review_list.html", reviews=page_reviews,
+                           total_reviews=len(reviews), page=page, total_pages=total_pages)
 
 
-@app.route("/review/<int:review_id>")
+@app.route("/review/<review_id>")
 def review_detail(review_id):
-    review = next((r for r in REVIEWS if r["id"] == review_id), None)
-    if review is None:
+    r = DB.get_review_byid(review_id)
+    if not r:
         abort(404)
-
-    # link "View product" to the right product page (if that product exists)
-    product = find_product_by_name(review["product_name"])
-    review = dict(review, product_id=product["id"] if product else None)
-
-    return render_template("review_detail.html", review=review)
+    return render_template("review_detail.html", review=to_review(review_id, r))
 
 
-@app.route("/reg_review")
+@app.route("/reg_review", methods=["GET", "POST"])
 def write_review():
-    return render_template("write_review.html")
+    if request.method == "GET":
+        return render_template("write_review.html",
+                               product_names=list(DB.get_items().keys()),
+                               selected=request.args.get("product", ""))
+
+    # ----- POST: save the review -----
+    not_logged_in = must_be_logged_in("Log in first to write a review.")
+    if not_logged_in:
+        return not_logged_in
+
+    form = request.form
+    try:
+        rating = int(form.get("rating", ""))
+        if not 1 <= rating <= 5:
+            raise ValueError
+    except ValueError:
+        flash("Pick a rating from 1 to 5 stars.")
+        return redirect("/reg_review")
+
+    img_path = save_image("image")
+    if img_path is None:
+        flash("The picture must be a JPG, PNG or WebP image.")
+        return redirect("/reg_review")
+
+    typed_name = form.get("product_name", "").strip()
+    data = {
+        "product_name": find_product_name(typed_name) or typed_name,
+        "reviewer_id": session["id"],     # always the logged-in user
+        "rating": rating,
+        "title": form.get("title", "").strip(),
+        "content": form.get("content", "").strip(),
+    }
+    DB.reg_review(data, img_path)
+    flash("Thanks! Your review is posted.")
+    return redirect("/review")
 
 
 # =====================================================================
-# ACCOUNTS
+# ACCOUNTS 
 # =====================================================================
 
-@app.route("/signup")
+@app.route("/signup", methods=["GET", "POST"])
 def signup():
-    return render_template("signup.html")
+    if request.method == "GET":
+        return render_template("signup.html")
+
+    # ----- POST: create the account -----
+    form = request.form
+    user_id = form.get("id", "").strip()
+
+    if not (4 <= len(user_id) <= 20 and user_id.isalnum() and user_id.isascii()):
+        flash("ID must be 4–20 letters or numbers.")
+        return redirect("/signup")
+    if len(form.get("password", "")) < 8:
+        flash("Password must be at least 8 characters.")
+        return redirect("/signup")
+    if form.get("password") != form.get("confirm_password"):
+        flash("Passwords don't match.")
+        return redirect("/signup")
+
+    data = {"id": user_id, "email": form.get("email", "").strip(),
+            "phone": form.get("phone", "").strip()}
+    if DB.insert_user(data, hash_password(form["password"])):
+        flash("Account created! You can log in now.")
+        return redirect("/login")
+
+    flash("That ID is already taken. Try another one.")
+    return redirect("/signup")
 
 
-@app.route("/login")
+@app.route("/check_id")
+def check_id():
+    """Used by the Check ID button on the signup page (static/js/script.js)."""
+    user_id = request.args.get("id", "").strip()
+    return jsonify(available=bool(user_id) and DB.user_duplicate_check(user_id))
+
+
+@app.route("/login", methods=["GET", "POST"])
 def login():
-    return render_template("login.html")
+    if request.method == "GET":
+        return render_template("login.html")
+
+    # ----- POST: check ID and password -----
+    user_id = request.form.get("id", "").strip()
+    if DB.find_user(user_id, hash_password(request.form.get("pw", ""))):
+        session["id"] = user_id
+        flash(f"Welcome back, {user_id}!")
+        return redirect("/")
+
+    flash("Wrong ID or password.")
+    return redirect("/login")
 
 
 @app.route("/logout")
 def logout():
     session.clear()
+    flash("You're logged out.")
     return redirect("/")
 
 
-# TEMPORARY: lets you preview the logged-in header. Delete when real login works.
-@app.route("/test_login")
-def test_login():
-    session["id"] = "nina"
-    return redirect("/")
+@app.errorhandler(413)
+def too_large(e):
+    flash("That picture is too big. Please choose one under 5 MB.")
+    return redirect(request.path)
 
 
 if __name__ == "__main__":

@@ -65,7 +65,7 @@
                 </div>
 
                 {% if review.product_id %}
-                    <a href="/view_detail/{{ review.product_id }}"
+                    <a href="/view_detail/{{ review.product_id | urlencode }}"
                        class="review-detail-product-link">
                         View &gt;
                     </a>
