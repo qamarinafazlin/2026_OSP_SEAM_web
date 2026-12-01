@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/pages.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/reviews.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/requests.css') }}">
 </head>
 <body>
 {% set path = request.path %}
@@ -26,6 +27,7 @@
     <nav class="main-nav" aria-label="Main">
       <a href="/" class="nav {% if path == '/' or path.startswith('/view_detail') %}nav-on{% endif %}">Products</a>
       <a href="/review" class="nav {% if path.startswith('/review') %}nav-on{% endif %}">Reviews</a>
+      <a href="/requests" class="nav {% if path.startswith('/requests') %}nav-on{% endif %}">Requests</a>
       <a href="/reg_items" class="nav {% if path.startswith('/reg_items') %}nav-on{% endif %}">Sell a snack</a>
       <a href="/reg_review" class="nav {% if path.startswith('/reg_review') %}nav-on{% endif %}">Write a review</a>
     </nav>

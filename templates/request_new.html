@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+
+{% block title %}Request a snack{% endblock %}
+
+{% block page_class %}page-narrow{% endblock %}
+
+{% block section %}
+<header class="page-head">
+  <h1>Request a snack</h1>
+  <p>Tell classmates what to bring back. When someone offers to help, you'll both see each other's email.</p>
+</header>
+
+<form action="/requests/new" method="post" enctype="multipart/form-data" class="form-card request-form">
+  <div class="form-grid">
+    <div class="field">
+      <label for="requester">Requested by</label>
+      <input type="text" id="requester" value="{{ session.get('id', '') }}" readonly>
+      <small class="hint">Filled in from your account.</small>
+    </div>
+
+    <div class="field">
+      <label for="item">What do you need? <span class="req">*</span></label>
+      <input type="text" id="item" name="item" maxlength="100"
+             placeholder="e.g. Milo 3-in-1, 18 sachets" required>
+    </div>
+
+    <div class="field">
+      <label for="country">From which country? <span class="req">*</span></label>
+      <select id="country" name="country" required>
+        <option value="Malaysia">Malaysia</option>
+        <option value="Mongolia">Mongolia</option>
+        <option value="Myanmar">Myanmar</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label for="store">Where to buy it</label>
+      <input type="text" id="store" name="store" maxlength="100"
+             placeholder="e.g. Sephora Malaysia, KLCC">
+      <small class="hint">Leave empty if any shop is fine.</small>
+    </div>
+
+    <div class="field">
+      <label for="budget">Your budget ₩ <span class="req">*</span></label>
+      <input type="number" id="budget" name="budget" min="1" step="1"
+             placeholder="20000" required>
+      <small class="hint">What you'll pay the helper, including the item.</small>
+    </div>
+
+    <div class="field">
+      <label for="needed_by">Needed by</label>
+      <input type="date" id="needed_by" name="needed_by" min="{{ today }}">
+      <small class="hint">Optional. Leave empty if there's no rush.</small>
+    </div>
+  </div>
+
+  <div class="field">
+    <label for="description">Details <span class="req">*</span></label>
+    <textarea id="description" name="description" maxlength="1000" required
+              placeholder="Flavour, size, how many, anything the helper should know"></textarea>
+  </div>
+
+  <div class="field">
+    <label for="request-image">Reference photo</label>
+    <input type="file" id="request-image" name="image" accept="image/jpeg,image/png,image/webp">
+    <small class="hint">Optional. A photo of the exact item helps a lot.</small>
+    <img id="request-image-preview" class="request-image-preview" alt="Selected reference photo" hidden>
+  </div>
+
+  <div class="actions actions-end">
+    <a href="/requests" class="btn btn-ghost">Cancel</a>
+    <button type="submit" class="btn btn-primary">Post request</button>
+  </div>
+</form>
+{% endblock %}

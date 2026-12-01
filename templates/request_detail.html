@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+
+{% block title %}{{ req.item }}{% endblock %}
+
+{% block section %}
+<a href="/requests" class="back-link">← Back to all requests</a>
+
+{# ----- Status banner ----- #}
+{% if req.status == 'accepted' %}
+  <div class="rq-banner rq-banner-accepted" role="status">
+    {% if me == req.requester %}
+      <strong>Found someone to help you buy this!</strong>
+      <span>{{ req.helper }} is bringing it. Email them to plan the pickup, then tap "I got it!" when it arrives.</span>
+    {% elif me == req.helper %}
+      <strong>You're helping with this request.</strong>
+      <span>Email {{ req.requester }} to plan the details.</span>
+    {% else %}
+      <strong>Found someone to help!</strong>
+      <span>{{ req.helper }} is bringing this for {{ req.requester }}.</span>
+    {% endif %}
+  </div>
+{% elif req.status == 'received' %}
+  <div class="rq-banner rq-banner-received" role="status">
+    <strong>Received!</strong>
+    <span>{{ req.requester }} got it, thanks to {{ req.helper }}.</span>
+  </div>
+{% else %}
+  <div class="rq-banner rq-banner-open" role="status">
+    <strong>Looking for a helper</strong>
+    <span>
+      {% if me == req.requester %}Nobody has offered yet. We'll show their name here when someone does.
+      {% else %}Flying home soon? You could bring this back for {{ req.requester }}.{% endif %}
+    </span>
+  </div>
+{% endif %}
+
+<article class="detail country-{{ req.country | lower }}">
+  <div class="detail-photo">
+    <div class="photo">
+      {% if req.image_url %}
+        <img src="{{ req.image_url }}" alt="{{ req.item }}">
+      {% else %}
+        <span class="photo-empty">No reference photo</span>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="detail-info">
+    <div class="badges">
+      <span class="country-pill">{{ req.country }}</span>
+      <span class="status-pill rq-{{ req.status }}">
+        {% if req.status == 'accepted' %}Helper found{% elif req.status == 'received' %}Received{% else %}Looking for help{% endif %}
+      </span>
+    </div>
+
+    <h1>{{ req.item }}</h1>
+
+    <div class="price-row">
+      <span class="price-big">₩{{ "{:,}".format(req.budget) }}</span>
+      <span class="muted">budget</span>
+    </div>
+
+    <dl class="facts">
+      <dt>Requested by</dt>
+      <dd>{{ req.requester }}</dd>
+
+      <dt>Where to buy</dt>
+      <dd>{{ req.store or 'Any shop is fine' }}</dd>
+
+      <dt>Needed by</dt>
+      <dd>
+        {{ req.needed_by or 'No rush' }}
+        {% if req.overdue %}<span class="request-overdue">(date has passed)</span>{% endif %}
+      </dd>
+
+      {% if req.helper %}
+        <dt>Helper</dt>
+        <dd>{{ req.helper }}</dd>
+      {% endif %}
+
+      <dt>Posted</dt>
+      <dd>{{ req.date }}</dd>
+    </dl>
+
+    <section class="description" aria-labelledby="details-heading">
+      <h2 id="details-heading">Details</h2>
+      <p>{{ req.description }}</p>
+    </section>
+
+    {# ----- What this person can do ----- #}
+    <div class="actions">
+      {% if req.status == 'open' %}
+        {% if not me %}
+          <a href="/login" class="btn btn-primary">Log in to help</a>
+        {% elif me == req.requester %}
+          <form action="/requests/{{ req.id }}/cancel" method="post"
+                data-confirm="Cancel this request? It will be deleted.">
+            <button type="submit" class="btn btn-ghost">Cancel request</button>
+          </form>
+        {% else %}
+          <form action="/requests/{{ req.id }}/accept" method="post"
+                data-confirm="Offer to bring {{ req.item }} for {{ req.requester }}?">
+            <button type="submit" class="btn btn-primary">I can help bring this</button>
+          </form>
+        {% endif %}
+
+      {% elif req.status == 'accepted' %}
+        {% if other_email %}
+          <a href="mailto:{{ other_email }}?subject={{ ('Snack request: ' ~ req.item) | urlencode }}"
+             class="btn btn-ghost">
+            Email {{ req.helper if me == req.requester else req.requester }}
+          </a>
+        {% endif %}
+        {% if me == req.requester %}
+          <form action="/requests/{{ req.id }}/received" method="post"
+                data-confirm="Mark this as received?">
+            <button type="submit" class="btn btn-primary">I got it!</button>
+          </form>
+        {% endif %}
+      {% endif %}
+    </div>
+  </div>
+</article>
+{% endblock %}

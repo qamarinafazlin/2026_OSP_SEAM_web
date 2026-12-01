@@ -4,7 +4,9 @@ document.addEventListener("DOMContentLoaded", function () {
   setupPhotoSwitcher();       // product_detail.html
   setupProductPreview();      // register_product.html
   setupReviewForm();          // write_review.html
-  setupSignupForm();          // signup.html
+  setupSignupForm();  
+  setupRequestForm();         // request_new.html
+  setupConfirmForms();        // request_detail.html (accept / received / cancel)        // signup.html
 });
 
 
@@ -258,5 +260,57 @@ function setupSignupForm() {
       .finally(function () {
         checkButton.disabled = false;
       });
+  });
+}
+
+
+
+/* =========================================================
+   request_new.html — reference photo preview
+   ========================================================= */
+function setupRequestForm() {
+  const imageInput = document.getElementById("request-image");
+  const preview = document.getElementById("request-image-preview");
+  if (!imageInput || !preview) return;
+
+  let previewUrl;
+  imageInput.addEventListener("change", function () {
+    if (previewUrl) {
+      URL.revokeObjectURL(previewUrl);
+      previewUrl = null;
+    }
+    preview.hidden = true;
+    preview.removeAttribute("src");
+    imageInput.setCustomValidity("");
+
+    const file = imageInput.files[0];
+    if (!file) return;
+
+    const problem = checkImageFile(file);
+    if (problem) {
+      imageInput.setCustomValidity(problem);
+      imageInput.reportValidity();
+      imageInput.value = "";
+      return;
+    }
+
+    previewUrl = URL.createObjectURL(file);
+    preview.src = previewUrl;
+    preview.hidden = false;
+  });
+}
+
+
+/* =========================================================
+   Any form with data-confirm="..." asks "are you sure?" first
+   (used for accepting, marking received and cancelling requests)
+   ========================================================= */
+function setupConfirmForms() {
+  document.querySelectorAll("form[data-confirm]").forEach(function (form) {
+    form.addEventListener("submit", function (event) {
+      if (!confirm(form.dataset.confirm)) {
+        event.preventDefault();
+      }
+    });
   });
 }

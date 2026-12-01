@@ -1,0 +1,65 @@
+
+/* ---------- Status badges ---------- */
+.rq-open     { background: var(--yellow); color: var(--text); }
+.rq-accepted { background: var(--green);  color: #FFFFFF; }
+.rq-received { background: var(--text);   color: #FFFFFF; }
+
+/* ---------- Request cards (list page) ---------- */
+.request-meta {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.request-overdue {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--mm-text);
+}
+
+/* ---------- Status banner (detail page) ---------- */
+.rq-banner {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 18px 22px;
+  border-radius: var(--radius-md);
+  border: 1.5px solid transparent;
+}
+.rq-banner strong {
+  font-family: var(--font-heading);
+  font-size: 20px;
+}
+.rq-banner-open     { background: #FBE6BF; border-color: var(--yellow); color: #5C3A00; }
+.rq-banner-accepted { background: var(--green); color: #FFFFFF; }
+.rq-banner-received { background: var(--surface); border-color: var(--border); color: var(--text); }
+
+/* ---------- Buttons inside small forms (accept / received / cancel) ---------- */
+.actions form { flex: 1 1 200px; display: flex; }
+.actions form .btn { flex: 1 1 auto; min-height: 52px; }
+
+/* ---------- New request form ---------- */
+.request-form input[type="date"] {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  font: inherit;
+  color: var(--text);
+}
+.request-image-preview {
+  align-self: flex-start;
+  max-width: 100%;
+  max-height: 220px;
+  width: auto;
+  border-radius: var(--radius-sm);
+  margin-top: 4px;
+}
+
+/* ---------- Small screens: let the 5 menu links wrap onto two lines ---------- */
+@media (max-width: 720px) {
+  .site-header .main-nav {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+}

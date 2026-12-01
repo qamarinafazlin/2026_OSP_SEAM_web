@@ -327,6 +327,180 @@ def logout():
     flash("You're logged out.")
     return redirect("/")
 
+# =====================================================================
+# SNACK REQUESTS
+# open -> accepted (helper found) -> received
+# =====================================================================
+from datetime import date
+
+REQUESTS_PER_PAGE = 8
+REQUEST_FILTERS = ["open", "accepted", "received", "mine"]
+
+
+def to_request(key, r):
+    """Turn Firebase data into the shape the request templates use."""
+    needed_by = r.get("needed_by", "")
+    return {
+        "id": key,
+        "item": r.get("item", ""),
+        "country": r.get("country", ""),
+        "store": r.get("store", ""),
+        "budget": int(r.get("budget", 0) or 0),
+        "needed_by": needed_by,
+        "overdue": bool(needed_by) and r.get("status") == "open"
+                   and needed_by < date.today().isoformat(),
+        "description": r.get("description", ""),
+        "image_url": image_url(r.get("img_path")),
+        "requester": r.get("requester", ""),
+        "helper": r.get("helper", ""),
+        "status": r.get("status", "open"),
+        "date": r.get("date", ""),
+    }
+
+
+@app.route("/requests")
+def request_list():
+    show = request.args.get("show")
+    if show not in REQUEST_FILTERS:
+        show = None
+
+    requests = [to_request(k, r) for k, r in DB.get_requests().items()]
+    me = session.get("id")
+    if show == "mine":
+        requests = [r for r in requests if me and me in (r["requester"], r["helper"])]
+    elif show:
+        requests = [r for r in requests if r["status"] == show]
+
+    page_requests, page, total_pages = paginate(requests, REQUESTS_PER_PAGE)
+    return render_template("request_list.html", requests=page_requests, total=len(requests),
+                           page=page, total_pages=total_pages, show=show)
+
+
+@app.route("/requests/new", methods=["GET", "POST"])
+def request_new():
+    if request.method == "GET":
+        return render_template("request_new.html", today=date.today().isoformat())
+
+    # ----- POST: save the new request -----
+    not_logged_in = must_be_logged_in("Log in first to post a request.")
+    if not_logged_in:
+        return not_logged_in
+
+    form = request.form
+    item = form.get("item", "").strip()
+    if not item:
+        flash("Tell us what you'd like someone to bring.")
+        return redirect("/requests/new")
+    if form.get("country") not in COUNTRIES:
+        flash("Choose a country from the list.")
+        return redirect("/requests/new")
+    try:
+        budget = int(form.get("budget", ""))
+        if budget < 1:
+            raise ValueError
+    except ValueError:
+        flash("Budget must be a whole number above 0.")
+        return redirect("/requests/new")
+
+    needed_by = form.get("needed_by", "").strip()
+    if needed_by:
+        try:
+            if date.fromisoformat(needed_by) < date.today():
+                flash("The 'needed by' date can't be in the past.")
+                return redirect("/requests/new")
+        except ValueError:
+            flash("Pick a valid 'needed by' date.")
+            return redirect("/requests/new")
+
+    img_path = save_image("image")
+    if img_path is None:
+        flash("The picture must be a JPG, PNG or WebP image.")
+        return redirect("/requests/new")
+
+    data = {
+        "item": item,
+        "country": form["country"],
+        "store": form.get("store", "").strip(),
+        "budget": budget,
+        "needed_by": needed_by,
+        "description": form.get("description", "").strip(),
+        "requester": session["id"],       # always the logged-in user
+    }
+    DB.insert_request(data, img_path)
+    flash("Your request is posted! We'll show it here when someone offers to help.")
+    return redirect("/requests?show=mine")
+
+
+@app.route("/requests/<request_id>")
+def request_detail(request_id):
+    r = DB.get_request_byid(request_id)
+    if not r:
+        abort(404)
+    req = to_request(request_id, r)
+
+    me = session.get("id")
+    # emails are only shared between the requester and the helper
+    other_email = None
+    if req["status"] != "open" and me == req["requester"]:
+        other_email = DB.get_user_email(req["helper"])
+    elif req["status"] != "open" and me == req["helper"]:
+        other_email = DB.get_user_email(req["requester"])
+
+    return render_template("request_detail.html", req=req, me=me, other_email=other_email)
+
+
+@app.route("/requests/<request_id>/accept", methods=["POST"])
+def request_accept(request_id):
+    not_logged_in = must_be_logged_in("Log in first to help with a request.")
+    if not_logged_in:
+        return not_logged_in
+
+    r = DB.get_request_byid(request_id)
+    if not r:
+        abort(404)
+    if r.get("requester") == session["id"]:
+        flash("You can't accept your own request.")
+    elif r.get("status") != "open":
+        flash("Someone else is already helping with this one.")
+    else:
+        DB.update_request(request_id, {"status": "accepted", "helper": session["id"]})
+        flash("Thanks for helping! Email the requester to plan the details.")
+    return redirect(f"/requests/{request_id}")
+
+
+@app.route("/requests/<request_id>/received", methods=["POST"])
+def request_received(request_id):
+    not_logged_in = must_be_logged_in("Log in first.")
+    if not_logged_in:
+        return not_logged_in
+
+    r = DB.get_request_byid(request_id)
+    if not r:
+        abort(404)
+    if r.get("requester") != session["id"] or r.get("status") != "accepted":
+        flash("Only the person who asked can mark this as received.")
+    else:
+        DB.update_request(request_id, {"status": "received"})
+        flash("Yay, enjoy your taste of home! Request marked as received.")
+    return redirect(f"/requests/{request_id}")
+
+
+@app.route("/requests/<request_id>/cancel", methods=["POST"])
+def request_cancel(request_id):
+    not_logged_in = must_be_logged_in("Log in first.")
+    if not_logged_in:
+        return not_logged_in
+
+    r = DB.get_request_byid(request_id)
+    if not r:
+        abort(404)
+    if r.get("requester") != session["id"] or r.get("status") != "open":
+        flash("You can only cancel your own requests that nobody has accepted yet.")
+        return redirect(f"/requests/{request_id}")
+
+    DB.delete_request(request_id)
+    flash("Your request was cancelled.")
+    return redirect("/requests?show=mine")
 
 @app.errorhandler(413)
 def too_large(e):

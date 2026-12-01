@@ -133,3 +133,54 @@ class DBhandler:
     # ---------- One review, or None ----------
     def get_review_byid(self, review_id):
         return self.db.child("review").child(review_id).get().val()
+
+
+
+
+
+#for request
+
+      # ---------- Save a new request ----------
+    def insert_request(self, data, img_path):
+        request_info = {
+            "item": data['item'],
+            "country": data['country'],
+            "store": data['store'],
+            "budget": data['budget'],
+            "needed_by": data['needed_by'],
+            "description": data['description'],
+            "img_path": img_path,
+            "requester": data['requester'],
+            "helper": "",
+            "status": "open",
+            "date": date.today().isoformat(),
+            "created_at": time.time()
+        }
+        self.db.child("request").push(request_info)
+        return True
+
+    # ---------- All requests as {key: info}, newest first ----------
+    def get_requests(self):
+        requests = self.db.child("request").get()
+        if str(requests.val()) == "None":
+            return {}
+        result = {}
+        for res in requests.each():
+            result[res.key()] = res.val()
+        return dict(sorted(result.items(),
+                           key=lambda kv: kv[1].get("created_at", 0),
+                           reverse=True))
+
+    # ---------- One request, or None ----------
+    def get_request_byid(self, request_id):
+        return self.db.child("request").child(request_id).get().val()
+
+    # ---------- Slide 15: change only some fields (status, helper) ----------
+    def update_request(self, request_id, changes):
+        self.db.child("request").child(request_id).update(changes)
+        return True
+
+    # ---------- Slide 17: delete a request ----------
+    def delete_request(self, request_id):
+        self.db.child("request").child(request_id).remove()
+        return True
