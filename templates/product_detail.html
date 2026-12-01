@@ -63,3 +63,43 @@
       <h2 id="description-heading">Description</h2>
       <p>{{ product.description }}</p>
     </section>
+    
+    <div class="actions">
+      {% if product.seller_email %}
+        <a href="mailto:{{ product.seller_email }}?subject={{ product.name | urlencode }}" class="btn btn-primary">
+          Contact seller
+        </a>
+      {% else %}
+        <button type="button" class="btn btn-primary" disabled title="Seller contact will be available soon">
+          Contact seller
+        </button>
+      {% endif %}
+
+      <a href="/reg_review?product={{ product.name | urlencode }}" class="btn btn-ghost">Write a review</a>
+    </div>
+  </div>
+</article>
+
+<section aria-labelledby="reviews-heading">
+  <h2 id="reviews-heading">Reviews for this snack</h2>
+
+  <div class="review-grid">
+    {% for review in reviews %}
+      <a href="/review/{{ review.id }}" class="card review-card">
+        <span class="stars" aria-label="{{ review.rating }} out of 5 stars">
+          {%- for i in range(1, 6) -%}{{ '★' if i <= review.rating | int else '☆' }}{%- endfor -%}
+        </span>
+
+        <span class="review-title">{{ review.title }}</span>
+
+        <span class="review-meta">By {{ review.reviewer_id }} · {{ review.date }}</span>
+      </a>
+    {% else %}
+      <div class="empty">
+        <p>No reviews yet. Share your first impression!</p>
+        <a href="/reg_review?product={{ product.name | urlencode }}" class="btn btn-primary">Write a review</a>
+      </div>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}
