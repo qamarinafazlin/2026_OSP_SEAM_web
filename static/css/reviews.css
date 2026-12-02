@@ -440,3 +440,33 @@
         flex-wrap: wrap;
     }
 }
+
+
+.review-tile .product-info { flex: 1; }
+
+.review-tile .review-stars {
+  color: #B07400;
+  font-size: 18px;
+  letter-spacing: 1px;
+}
+.review-tile .review-product {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--green);
+}
+.review-tile .review-snippet {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text-muted);
+  /* show at most 3 lines, so every card is the same height */
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.review-tile .review-meta {
+  margin-top: auto;
+  font-size: 13px;
+  color: var(--text-muted);
+}

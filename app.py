@@ -20,7 +20,7 @@ ALLOWED_IMAGES = {"jpg", "jpeg", "png", "webp"}
 COUNTRIES = ["Malaysia", "Mongolia", "Myanmar"]
 STATUSES = ["On sale", "Reserved", "Sold out"]
 PRODUCTS_PER_PAGE = 8
-REVIEWS_PER_PAGE = 4
+REVIEWS_PER_PAGE = 8
 
 
 BAD_NAME_CHARS = set(".$#[]/")
@@ -110,6 +110,7 @@ def to_review(key, r, items=None):
         "product_id": real_name,
         "price": "{:,}".format(int(product.get("price", 0))) if product else "—",
         "color": COUNTRY_COLORS.get(product.get("country")) if product else None,
+        "country": product.get("country", "") if product else "",
     }
 
 

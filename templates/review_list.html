@@ -3,96 +3,53 @@
 {% block title %}Reviews{% endblock %}
 
 {% block section %}
+<div class="row-between">
+  <header class="page-head">
+    <h1>Reviews</h1>
+    <p>{{ total_reviews }} review{{ '' if total_reviews == 1 else 's' }} from the Ewha community</p>
+  </header>
 
-
-<div class="review-list-header">
-
-    <header class="page-head">
-        <h1>Reviews</h1>
-        <p>{{ total_reviews }} review{{ '' if total_reviews == 1 else 's' }} from the Ewha community</p>
-    </header>
-
-    <a href="/reg_review" class="btn btn-primary">
-        + Write a review
-    </a>
-
+  <a href="/reg_review" class="btn btn-primary">+ Write a review</a>
 </div>
 
-<div class="review-list-grid">
-
-    {% for review in reviews %}
-
-    <a href="/review/{{ review.id }}" class="review-card">
-
-        <div class="review-photo"
-             style="background-color: {{ review.color | default('#E9C949') }};">
-
-            {% if review.image %}
-                <img src="{{ review.image }}" alt="Review photo">
-            {% else %}
-                <span class="photo-placeholder">▣</span>
-            {% endif %}
-
-        </div>
-
-        <div class="review-stars">
-            {% for i in range(1, 6) %}
-                {% if i <= review.rating %}
-                    <span>★</span>
-                {% else %}
-                    <span class="star-off">★</span>
-                {% endif %}
-            {% endfor %}
-        </div>
-
-        <h2 class="review-title">
-            {{ review.title }}
-        </h2>
-
-        <div class="review-product">
-            {{ review.product_name }}
-        </div>
-
-        <p class="review-snippet">
-            {{ review.content }}
-        </p>
-
-        <div class="review-meta">
-            by {{ review.reviewer_id }} {{ review.date }}
-        </div>
-
-    </a>
-
-    {% else %}
-    <div class="empty">
-        <p>No reviews yet. Tried a snack? Tell everyone how it was.</p>
-        <a href="/reg_review" class="btn btn-primary">Write a review</a>
+<div class="product-grid">
+  {% for review in reviews %}
+  <a href="/review/{{ review.id }}" class="card product-card review-tile country-{{ review.country | lower }}">
+    <div class="photo">
+      {% if review.image %}
+        <img src="{{ review.image }}" alt="{{ review.title }}" loading="lazy">
+      {% else %}
+        <span class="photo-empty">No photo</span>
+      {% endif %}
     </div>
-    {% endfor %}
 
+    <div class="product-info">
+      <span class="review-stars" aria-label="{{ review.rating }} out of 5 stars">
+        {%- for i in range(1, 6) -%}
+          <span class="{{ '' if i <= review.rating else 'star-off' }}">★</span>
+        {%- endfor -%}
+      </span>
+      <span class="product-name">{{ review.title }}</span>
+      <span class="review-product">{{ review.product_name }}</span>
+      <p class="review-snippet">{{ review.content }}</p>
+      <span class="review-meta">by {{ review.reviewer_id }} · {{ review.date }}</span>
+    </div>
+  </a>
+  {% else %}
+  <div class="empty">
+    <p>No reviews yet. Tried a snack? Tell everyone how it was.</p>
+    <a href="/reg_review" class="btn btn-primary">Write a review</a>
+  </div>
+  {% endfor %}
 </div>
 
-<nav class="review-list-pagination" aria-label="Review pages">
-
-    {% if page > 1 %}
-        <a href="/review?page={{ page - 1 }}">‹</a>
-    {% else %}
-        <span class="disabled">‹</span>
-    {% endif %}
-
-    {% for number in range(1, total_pages + 1) %}
-        <a href="/review?page={{ number }}"
-           class="{% if number == page %}active{% endif %}">
-            {{ number }}
-        </a>
-    {% endfor %}
-
-    {% if page < total_pages %}
-        <a href="/review?page={{ page + 1 }}">›</a>
-    {% else %}
-        <span class="disabled">›</span>
-    {% endif %}
-
+{% if total_pages > 1 %}
+<nav class="pagination" aria-label="Review pages">
+  <a href="/review?page={{ page - 1 }}" class="pg {% if page <= 1 %}pg-off{% endif %}">‹</a>
+  {% for n in range(1, total_pages + 1) %}
+  <a href="/review?page={{ n }}" class="pg {% if n == page %}pg-on{% endif %}">{{ n }}</a>
+  {% endfor %}
+  <a href="/review?page={{ page + 1 }}" class="pg {% if page >= total_pages %}pg-off{% endif %}">›</a>
 </nav>
-
+{% endif %}
 {% endblock %}
