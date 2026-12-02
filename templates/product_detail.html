@@ -64,6 +64,20 @@
       <p>{{ product.description }}</p>
     </section>
     
+        {% if session.get('id') == product.seller %}
+      {# ----- Only the seller sees this: change the status ----- #}
+      <form action="/update_status/{{ product.name | urlencode }}" method="post" class="status-box">
+        <span class="status-box-label">You're the seller. Update the status:</span>
+        <div class="status-options">
+          {% for s in ['On sale', 'Reserved', 'Sold out'] %}
+            <button type="submit" name="status" value="{{ s }}"
+                    class="chip {% if product.status == s %}chip-on{% endif %}"
+                    aria-pressed="{{ 'true' if product.status == s else 'false' }}"
+                    {% if product.status == s %}disabled{% endif %}>{{ s }}</button>
+          {% endfor %}
+        </div>
+      </form>
+    {% else %}
     <div class="actions">
       {% if product.seller_email %}
         <a href="mailto:{{ product.seller_email }}?subject={{ product.name | urlencode }}" class="btn btn-primary">
@@ -77,7 +91,7 @@
 
       <a href="/reg_review?product={{ product.name | urlencode }}" class="btn btn-ghost">Write a review</a>
     </div>
-  </div>
+    {% endif %}
 </article>
 
 <section aria-labelledby="reviews-heading">

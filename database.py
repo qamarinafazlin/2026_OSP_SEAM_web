@@ -95,6 +95,11 @@ class DBhandler:
     def get_item_byname(self, name):
         return self.db.child("item").child(name).get().val()
 
+
+    # ----------change only some fields of a product (e.g. status) ----------
+    def update_item(self, name, changes):
+        self.db.child("item").child(name).update(changes)
+        return True
   
 
     # ---------- Save a review with an auto-generated key ----------

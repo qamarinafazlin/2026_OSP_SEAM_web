@@ -158,6 +158,28 @@ def view_detail(name):
     return render_template("product_detail.html", product=product, reviews=reviews)
 
 
+@app.route("/update_status/<path:name>", methods=["POST"])
+def update_status(name):
+    """The seller changes a product to On sale / Reserved / Sold out."""
+    not_logged_in = must_be_logged_in("Log in first.")
+    if not_logged_in:
+        return not_logged_in
+
+    item = DB.get_item_byname(name)
+    if not item:
+        abort(404)
+
+    new_status = request.form.get("status")
+    if item.get("seller") != session["id"]:
+        flash("Only the seller can change this snack's status.")
+    elif new_status not in STATUSES:
+        flash("Choose On sale, Reserved or Sold out.")
+    else:
+        DB.update_item(name, {"status": new_status})
+        flash(f"{name} is now marked as {new_status}.")
+    return redirect(url_for("view_detail", name=name))
+
+
 @app.route("/reg_items", methods=["GET", "POST"])
 def register_product():
     if request.method == "GET":
