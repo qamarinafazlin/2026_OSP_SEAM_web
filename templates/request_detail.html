@@ -111,10 +111,19 @@
             Email {{ req.helper if me == req.requester else req.requester }}
           </a>
         {% endif %}
-        {% if me == req.requester %}
+                {% if me == req.requester %}
           <form action="/requests/{{ req.id }}/received" method="post"
                 data-confirm="Mark this as received?">
             <button type="submit" class="btn btn-primary">I got it!</button>
+          </form>
+          <form action="/requests/{{ req.id }}/release" method="post"
+                data-confirm="Remove {{ req.helper }} as helper and look for someone else?">
+            <button type="submit" class="btn btn-ghost">Find someone else</button>
+          </form>
+        {% elif me == req.helper %}
+          <form action="/requests/{{ req.id }}/release" method="post"
+                data-confirm="Can't help anymore? The request will go back to 'Looking for help'.">
+            <button type="submit" class="btn btn-ghost">I can't help anymore</button>
           </form>
         {% endif %}
       {% endif %}

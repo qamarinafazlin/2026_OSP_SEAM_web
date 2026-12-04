@@ -507,6 +507,29 @@ def request_received(request_id):
         flash("Yay, enjoy your taste of home! Request marked as received.")
     return redirect(f"/requests/{request_id}")
 
+@app.route("/requests/<request_id>/release", methods=["POST"])
+def request_release(request_id):
+    """The helper can't help anymore, or the requester wants someone else.
+    The request goes back to "Looking for help" so others can accept it."""
+    not_logged_in = must_be_logged_in("Log in first.")
+    if not_logged_in:
+        return not_logged_in
+
+    r = DB.get_request_byid(request_id)
+    if not r:
+        abort(404)
+    me = session["id"]
+    helper = r.get("helper")
+    if r.get("status") != "accepted" or me not in (r.get("requester"), helper):
+        flash("Only the requester or the helper can do this.")
+    else:
+        DB.update_request(request_id, {"status": "open", "helper": ""})
+        if me == helper:
+            flash("No problem! The request is open again so someone else can help.")
+        else:
+            flash("The request is open again. We'll show the new helper here.")
+    return redirect(f"/requests/{request_id}")
+
 
 @app.route("/requests/<request_id>/cancel", methods=["POST"])
 def request_cancel(request_id):
