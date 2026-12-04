@@ -134,10 +134,10 @@ Open <http://127.0.0.1:5000> in your browser.
 
 | Name | GitHub | Role |
 |---|---|---|
-| [Name] | [@qamarinafazlin](https://github.com/qamarinafazlin) | 
+| [Nur Qamarina Binti Mohd] | [@qamarinafazlin](https://github.com/qamarinafazlin) | 
 | [Yuzana Win] | [@yuzanawinnnn](https://github.com/yuzanawinnnn) | 
-| [Name] | [@gunbileganudari151-a11y](https://github.com/gunbileganudari151-a11y) | 
-| [Name] | [@fatinsaraaa](https://github.com/fatinsaraaa) | 
+| [Anudari Gunbileg] | [@gunbileganudari151-a11y](https://github.com/gunbileganudari151-a11y) | 
+| [Fazlin Shah] | [@fatinsaraaa](https://github.com/fatinsaraaa) | 
 
 ## License
 
