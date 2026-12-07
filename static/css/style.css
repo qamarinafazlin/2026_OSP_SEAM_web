@@ -27,9 +27,9 @@
   --mm-bg: #F5D7CC;  --mm-text: #8A2A12;   /* Myanmar */
 
   /* shape */
-  --radius-sm: 12px;
-  --radius-md: 18px;
-  --radius-lg: 24px;
+  --radius-sm: 6px;    /* was 12px */
+  --radius-md: 10px;   /* was 18px */
+  --radius-lg: 12px;   /* was 24px */
   --radius-pill: 999px;
   --shadow: 0 10px 24px rgba(23, 33, 27, .10);
 
@@ -270,6 +270,7 @@ input:focus, select:focus, textarea:focus {
   font-family: var(--font-heading);
   font-weight: 800;
   font-size: 18px;
+  transform: rotate(-6deg);
 }
 .logo { text-decoration: none; color: var(--text); }
 .logo-name { font-family: var(--font-heading); font-weight: 800; font-size: 20px; }
@@ -285,3 +286,4 @@ input:focus, select:focus, textarea:focus {
   color: var(--mn-text);
   font-weight: 600;
 }
+[hidden] { display: none !important; }
