@@ -270,7 +270,6 @@ input:focus, select:focus, textarea:focus {
   font-family: var(--font-heading);
   font-weight: 800;
   font-size: 18px;
-  transform: rotate(-6deg);
 }
 .logo { text-decoration: none; color: var(--text); }
 .logo-name { font-family: var(--font-heading); font-weight: 800; font-size: 20px; }
